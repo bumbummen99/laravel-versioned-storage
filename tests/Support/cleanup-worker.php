@@ -14,7 +14,7 @@ use SkyRaptor\LaravelVersionedStorage\Filesystem\Execution\Policies\SynchronousU
 use SkyRaptor\LaravelVersionedStorage\VersionedStorage;
 use SkyRaptor\LaravelVersionedStorage\VersionedStorageServiceProvider;
 
-require __DIR__.'/../../vendor/autoload.php';
+require __DIR__.'/autoload.php';
 
 [$script, $database, $root, $directory] = $argv;
 

@@ -46,6 +46,15 @@ it('waits for an in-flight read before retiring its version', function (bool $di
         expect($directory
             ? VersionedStorage::directory('protected')->exists('one', $version)
             : VersionedStorage::exists('protected', $version))->toBeFalse();
+
+        if ($directory) {
+            VersionedStorage::directory('protected')->retire();
+        } else {
+            VersionedStorage::retire('protected');
+        }
+        expect($directory
+            ? VersionedStorage::directory('protected')->versions()
+            : VersionedStorage::versions('protected'))->toBe([]);
     } finally {
         Storage::set('local', $disk);
         $fixture->close();
@@ -57,9 +66,22 @@ it('retires a publication that commits while retirement waits for the resource l
     $disk = Storage::disk('local');
 
     try {
+        $original = $directory
+            ? VersionedStorage::directory('protected', fn (FilesystemAdapter $files) => $files->put('one', 'old'))
+            : VersionedStorage::put('protected', 'old');
         $stage = $directory
             ? VersionedStorage::stageDirectory('protected', fn (FilesystemAdapter $files) => $files->put('one', 'new'))
             : VersionedStorage::stage('protected', 'new');
+
+        if ($directory) {
+            VersionedStorage::directory('protected')->retire();
+        } else {
+            VersionedStorage::retire('protected');
+        }
+        expect($directory
+            ? VersionedStorage::directory('protected')->exists('one', $original)
+            : VersionedStorage::exists('protected', $original))->toBeFalse();
+
         $connection = DB::connection('retirement-publication');
         $process = null;
 
