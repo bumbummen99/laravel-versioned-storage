@@ -98,6 +98,11 @@ class VersionedStorage
         self::handler($path, false, $disk)->cleanup();
     }
 
+    public static function retire(string $path, ?string $disk = null): void
+    {
+        self::handler($path, false, $disk)->retire();
+    }
+
     /**
      * @param  Closure(FilesystemAdapter): void|null  $callback
      */

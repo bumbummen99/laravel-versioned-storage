@@ -247,14 +247,18 @@ in-place edit of a published folder.
 
 ### Delete a published file or the entire resource
 
-There is currently **no supported consumer API** to delete the current resource,
-retire one arbitrary published UUID, or remove all resource metadata. Do not treat
-`cleanup()`, an empty replacement, or `$stage->discard()` as such an API.
-Do not delete physical version paths or modify package tables yourself: doing
-so bypasses reader protection, publication checks, and recovery bookkeeping.
+Use `VersionedStorage::retire($path)` for a file or `$directory->retire()` for
+a directory. Under the resource lock, retirement hides all published versions
+and clears the current reference in one transaction. It can participate in a
+Laravel-managed transaction on the same connection. Physical deletion is
+asynchronous: schedule cleanup and monitor its failures. Existing direct URLs
+may remain usable until deletion.
 
-If your application requires resource deletion, that is an additional package
-capability, not a workflow the existing cleanup command provides.
+Retirement does not fence a previously staged or future publication. Applications
+must stop or fence writers separately, in the same transaction when required.
+It also does not discard unpublished stages, retire an arbitrary UUID, or erase
+resource bookkeeping. Do not delete physical version paths or modify package
+tables yourself.
 
 ## 5. Run cleanup as ongoing maintenance
 

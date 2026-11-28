@@ -119,9 +119,14 @@ Published snapshots cannot be discarded. To remove a child from a directory,
 publish a replacement containing only the files you want to keep. To remove
 older published history, publish with `cleanup: true` and run cleanup.
 
-There is currently **no supported consumer API to delete the current file/folder
-resource or one arbitrary published version**. Do not delete version paths or
-package metadata manually. See [deletion workflows and limitations](docs/workflows.md#4-delete-be-explicit-about-what-you-mean).
+To hide the current file and all published history, call
+`VersionedStorage::retire($path)` for a file or `$directory->retire()` for a
+directory. Retirement is transactional and cleanup deletes the files later.
+It does not fence staged or future publications; coordinate writers separately.
+Existing direct download URLs remain usable until the files are deleted. There
+is no API to retire one arbitrary version or erase resource bookkeeping. Do not
+delete version paths or package metadata manually. See
+[deletion workflows and limitations](docs/workflows.md#4-delete-be-explicit-about-what-you-mean).
 
 ### Transactions
 
