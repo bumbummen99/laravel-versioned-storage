@@ -9,6 +9,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use SkyRaptor\LaravelVersionedStorage\Actions\CleanupSnapshots;
 use SkyRaptor\LaravelVersionedStorage\Actions\PublishStage;
 use SkyRaptor\LaravelVersionedStorage\Actions\ReadSnapshot;
@@ -17,6 +18,7 @@ use SkyRaptor\LaravelVersionedStorage\Actions\RegisterResource;
 use SkyRaptor\LaravelVersionedStorage\Actions\ReserveDestination;
 use SkyRaptor\LaravelVersionedStorage\Actions\UploadSnapshot;
 use SkyRaptor\LaravelVersionedStorage\Actions\UploadStages;
+use SkyRaptor\LaravelVersionedStorage\Database\MetadataTransaction;
 use SkyRaptor\LaravelVersionedStorage\Database\ResourceMetadata;
 use SkyRaptor\LaravelVersionedStorage\Database\UploadJournal;
 use SkyRaptor\LaravelVersionedStorage\Filesystem\ResourceOwnership;
@@ -30,6 +32,10 @@ use SkyRaptor\LaravelVersionedStorage\Filesystem\SnapshotFilesystem;
  */
 class VersionedStorageHandler
 {
+    private readonly Connection $connection;
+
+    private readonly ResourceMetadata $metadata;
+
     private readonly UploadSnapshot $uploads;
 
     private readonly ReadSnapshot $reads;
@@ -51,6 +57,8 @@ class VersionedStorageHandler
         $resource = new ResourceIdentity($path, $disk, $directory);
         $connection ??= DB::connection(config('laravel-versioned-storage.connection'));
         $metadata = new ResourceMetadata($connection, $resource);
+        $this->connection = $connection;
+        $this->metadata = $metadata;
         $journal = new UploadJournal($connection, $metadata);
         $filesystem = Storage::disk($disk);
         $ownership = new ResourceOwnership($connection, $resource, $filesystem, app('filesystem'), config());
@@ -140,6 +148,29 @@ class VersionedStorageHandler
     public function publishStage(string $version, bool $cleanup = false): void
     {
         $this->publication->publish($version, $cleanup);
+    }
+
+    /**
+     * Hide all published versions and schedule their physical deletion.
+     * New or already staged publications remain possible unless the caller fences them.
+     */
+    public function retire(): void
+    {
+        if ($this->connection->transactionLevel() === 0 && MetadataTransaction::hasPdoTransaction($this->connection)) {
+            throw new RuntimeException('Retire resources using Laravel-managed metadata transactions, not raw PDO transactions.');
+        }
+
+        MetadataTransaction::run($this->connection, function (): void {
+            $resource = $this->metadata->lockResource();
+
+            if ($resource === null) {
+                return;
+            }
+
+            $this->metadata->resourceVersions($resource)->update(['pending_delete' => true]);
+            $this->connection->table('versioned_storage_resources')
+                ->where('id', $resource->id)->update(['current_version' => null]);
+        }, 5);
     }
 
     /**

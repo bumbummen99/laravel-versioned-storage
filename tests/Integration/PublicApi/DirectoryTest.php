@@ -104,3 +104,54 @@ it('retires previous directory versions without hiding files in the current snap
     Storage::disk('local')->assertExists("{$path}/{$current}/summary.txt");
     expect($directory->get('summary.txt'))->toBe('current report');
 });
+
+it('retires all published directory versions transactionally for asynchronous cleanup', function () {
+    $path = 'reports/retired';
+    $directory = VersionedStorage::directory($path);
+    $first = $directory->write(fn (FilesystemAdapter $files) => $files->put('document.pdf', 'first'));
+    $second = $directory->write(fn (FilesystemAdapter $files) => $files->put('document.pdf', 'second'));
+
+    DB::beginTransaction();
+    $directory->retire();
+    expect($directory->exists('document.pdf'))->toBeFalse()
+        ->and($directory->versions())->toBe([]);
+    DB::rollBack();
+
+    expect($directory->get('document.pdf'))->toBe('second')
+        ->and($directory->versions())->toBe([$first, $second]);
+
+    $directory->retire();
+    $directory->retire();
+    expect($directory->exists('document.pdf'))->toBeFalse()
+        ->and($directory->versions())->toBe([]);
+    Storage::disk('local')->assertExists(["{$path}/{$first}/document.pdf", "{$path}/{$second}/document.pdf"]);
+
+    $this->artisan('laravel-versioned-storage:cleanup')->assertSuccessful();
+    Storage::disk('local')->assertMissing(["{$path}/{$first}", "{$path}/{$second}"]);
+});
+
+it('does not fence an already staged directory when retiring its published history', function () {
+    $directory = VersionedStorage::directory('reports/staged');
+    $directory->write(fn (FilesystemAdapter $files) => $files->put('document.pdf', 'old'));
+    $stage = $directory->stage(fn (FilesystemAdapter $files) => $files->put('document.pdf', 'new'));
+    $directory->retire();
+    $stage->publish();
+
+    expect($directory->get('document.pdf'))->toBe('new')
+        ->and($directory->versions())->toBe([$stage->version]);
+});
+
+it('rejects retirement inside a raw PDO transaction', function () {
+    $directory = VersionedStorage::directory('reports/raw-transaction');
+    $directory->write(fn (FilesystemAdapter $files) => $files->put('document.pdf', 'current'));
+    $pdo = DB::connection()->getPdo();
+    $pdo->beginTransaction();
+
+    try {
+        expect(fn () => $directory->retire())->toThrow(RuntimeException::class, 'Laravel-managed');
+    } finally {
+        $pdo->rollBack();
+    }
+
+    expect($directory->get('document.pdf'))->toBe('current');
+});

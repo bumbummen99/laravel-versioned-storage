@@ -61,3 +61,19 @@ it('retires previous file versions on each replacement without hiding the curren
     Storage::disk('local')->assertExists("{$path}/{$current}");
     expect(VersionedStorage::get($path))->toBe('current report');
 });
+
+it('retires published file versions without preventing a later publication', function () {
+    $path = 'reports/retired.csv';
+    VersionedStorage::retire($path);
+    $first = VersionedStorage::put($path, 'first');
+    VersionedStorageFacade::retire($path);
+    expect(VersionedStorage::exists($path))->toBeFalse()
+        ->and(VersionedStorage::versions($path))->toBe([]);
+    Storage::disk('local')->assertExists("{$path}/{$first}");
+
+    $second = VersionedStorage::put($path, 'second');
+    $this->artisan('laravel-versioned-storage:cleanup')->assertSuccessful();
+    expect(VersionedStorage::get($path))->toBe('second')
+        ->and(VersionedStorage::versions($path))->toBe([$second]);
+    Storage::disk('local')->assertMissing("{$path}/{$first}");
+});

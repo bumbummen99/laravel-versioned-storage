@@ -58,16 +58,18 @@ them at publication; cleanup physically deletes them later.
 - `exists($path, $version = null, $disk = null)` checks a selected or current file.
 - `versions($path, $disk = null)` lists versions oldest first.
 - `cleanup($path, $disk = null)` retries pending file-version deletions without creating a version.
+- `retire($path, $disk = null)` hides all published file versions for asynchronous cleanup.
 - `directory($path, $callback, $cleanup = false, $disk = null)` writes a new independent snapshot and returns its version.
-- `directory($path)` returns a handler with `get($file, $version = null)`, `exists($file, $version = null)`, `versions()`, and `cleanup()`.
+- `directory($path)` returns a handler with `get($file, $version = null)`, `exists($file, $version = null)`, `versions()`, `retire()`, and `cleanup()`.
 
 The directory callback receives a scoped Laravel `FilesystemAdapter`. All files in the new snapshot must be written by that callback; previous files are not copied.
 
 To remove a child, publish a replacement folder snapshot without it. Use
 `$stage->discard()` only for unpublished snapshots. There is no supported
-consumer API to delete the current resource or retire an arbitrary published
-UUID; do not invent `delete()` examples, mutate package tables, or suggest
-deleting physical paths.
+consumer API to retire an arbitrary published UUID. To retire all published
+versions, use `retire()` and schedule cleanup. Coordinate writers separately:
+retirement does not fence future or staged publication. Direct URLs can remain
+usable until physical cleanup. Do not mutate package tables or delete paths.
 Cleanup preserves current versions, non-retired history, and completed stages.
 
 Filesystem operations inside the callback get fresh child timeouts where fork supervision applies, including reads and listing enumeration. Forked `readStream()` buffers the complete remote read into a temporary local stream; listings are materialized. Allow temporary disk space. Mutations (write/stream, mkdir, copy/move, delete, visibility) additionally commit a journal before execution. Any operation failure poisons the whole stage even when caught by the callback; further operations and publication fail. Do not retain the callback filesystem for later use or bypass it through raw adapters. FPM/daemon timeouts still bound the whole request/job, not each operation.
