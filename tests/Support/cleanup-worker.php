@@ -33,7 +33,7 @@ Application::create(resolvingCallback: function ($app) use ($database, $root): v
 }, options: ['extra' => ['providers' => [VersionedStorageServiceProvider::class], 'dont-discover' => ['*']]]);
 app()->instance(UploadExecutionPolicy::class, app(SynchronousUploadExecution::class));
 
-if (in_array($directory, ['directory', 'file'], true)) {
+if (in_array($directory, ['directory', 'file', 'retire-directory', 'retire-file'], true)) {
     Event::listen(TransactionBeginning::class, function (TransactionBeginning $event): void {
         if ($event->connection->transactionLevel() !== 1) {
             return;
@@ -64,6 +64,10 @@ if ($directory === 'register') {
     } catch (QueryException $exception) {
         fwrite(STDOUT, 'rejected: '.$exception->getMessage()."\n");
     }
+} elseif ($directory === 'retire-directory') {
+    VersionedStorage::directory('protected')->retire();
+} elseif ($directory === 'retire-file') {
+    VersionedStorage::retire('protected');
 } elseif ($directory === 'directory') {
     VersionedStorage::directory('protected', function (FilesystemAdapter $files): void {
         $files->put('one', 'replacement');

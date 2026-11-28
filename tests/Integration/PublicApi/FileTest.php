@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use SkyRaptor\LaravelVersionedStorage\Facades\VersionedStorage as VersionedStorageFacade;
@@ -68,7 +69,9 @@ it('retires published file versions without preventing a later publication', fun
     $first = VersionedStorage::put($path, 'first');
     VersionedStorageFacade::retire($path);
     expect(VersionedStorage::exists($path))->toBeFalse()
+        ->and(VersionedStorage::exists($path, $first))->toBeFalse()
         ->and(VersionedStorage::versions($path))->toBe([]);
+    expect(fn () => VersionedStorage::get($path, $first))->toThrow(FileNotFoundException::class);
     Storage::disk('local')->assertExists("{$path}/{$first}");
 
     $second = VersionedStorage::put($path, 'second');

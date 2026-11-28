@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -123,7 +124,11 @@ it('retires all published directory versions transactionally for asynchronous cl
     $directory->retire();
     $directory->retire();
     expect($directory->exists('document.pdf'))->toBeFalse()
+        ->and($directory->exists('document.pdf', $first))->toBeFalse()
+        ->and($directory->exists('document.pdf', $second))->toBeFalse()
         ->and($directory->versions())->toBe([]);
+    expect(fn () => $directory->get('document.pdf', $first))->toThrow(FileNotFoundException::class);
+    expect(fn () => $directory->get('document.pdf', $second))->toThrow(FileNotFoundException::class);
     Storage::disk('local')->assertExists(["{$path}/{$first}/document.pdf", "{$path}/{$second}/document.pdf"]);
 
     $this->artisan('laravel-versioned-storage:cleanup')->assertSuccessful();
