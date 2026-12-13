@@ -63,3 +63,15 @@ jobs:
 
       - name: Test Suite
         run: composer test:all
+
+  tests-passed:
+    name: Tests Passed
+    if: always()
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify matrix
+        env:
+          RESULT: ${{ needs.tests.result }}
+        run: |
+          test "$RESULT" = "success"
