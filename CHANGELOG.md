@@ -1,12 +1,18 @@
 # Release Notes
 
-## [Unreleased](https://github.com/bumbummen99/laravel-versioned-storage/commits/master)
+## [Unreleased](https://github.com/bumbummen99/laravel-versioned-storage/compare/v0.3.0...HEAD) - 202x-xx-xx
 
-### Added
+## [v0.3.0](https://github.com/bumbummen99/laravel-versioned-storage/compare/...v0.3.0) - 2026-12-14
 
-- Versioned files and directory snapshots with database-backed publication.
-- Staged uploads with transactional publication and permanent UUID reservations.
-- Durable operation journals, bounded filesystem execution, and recovery deadlines.
-- Scheduled cleanup for interrupted uploads and retired versions.
-- Laravel configuration, migration publishing, and application testing helpers.
-- Real-process timeout and crash-recovery tests, including PHP-FPM/Nginx coverage.
+<!-- Release notes generated using configuration in .github/release.yml at master -->
+### What's Changed
+
+#### Enhancements
+
+* feat: add transactional resource retirement by @bumbummen99 in https://github.com/bumbummen99/laravel-versioned-storage/pull/1
+
+### New Contributors
+
+* @bumbummen99 made their first contribution in https://github.com/bumbummen99/laravel-versioned-storage/pull/1
+
+**Full Changelog**: https://github.com/bumbummen99/laravel-versioned-storage/compare/initial-commit...v0.3.0
