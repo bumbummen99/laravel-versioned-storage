@@ -112,6 +112,17 @@ class VersionedStorageHandler
     }
 
     /**
+     * List published, non-retired versions with their publication time, oldest first.
+     * Reads primary metadata only, like versions().
+     *
+     * @return list<PublishedVersion>
+     */
+    public function history(): array
+    {
+        return $this->reads->history();
+    }
+
+    /**
      * Write a complete new snapshot, then atomically complete and publish it after callback success.
      * Requires no active metadata transaction. The callback stays in the parent; execution policy
      * determines supervision of individual filesystem operations, not the callback's total duration.

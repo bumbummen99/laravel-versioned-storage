@@ -6,6 +6,7 @@ use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use SkyRaptor\LaravelVersionedStorage\Facades\VersionedStorage as VersionedStorageFacade;
+use SkyRaptor\LaravelVersionedStorage\PublishedVersion;
 use SkyRaptor\LaravelVersionedStorage\VersionedStorage;
 
 it('preserves the contents of each file version and selects the latest by default', function () {
@@ -61,6 +62,30 @@ it('retires previous file versions on each replacement without hiding the curren
     Storage::disk('local')->assertMissing(["{$path}/{$first}", "{$path}/{$second}"]);
     Storage::disk('local')->assertExists("{$path}/{$current}");
     expect(VersionedStorage::get($path))->toBe('current report');
+});
+
+it('lists readable file versions with their publication times', function () {
+    $path = 'reports/history.csv';
+    $this->travelTo('2026-01-01 10:00:00');
+    $first = VersionedStorage::put($path, 'first report');
+    $this->travelTo('2026-01-02 11:30:00');
+    $second = VersionedStorage::put($path, 'second report');
+    VersionedStorage::stage($path, 'unpublished report');
+
+    expect(array_map(static fn (PublishedVersion $published): array => [
+        $published->version, $published->publishedAt->toDateTimeString(),
+    ], VersionedStorage::history($path)))->toBe([
+        [$first, '2026-01-01 10:00:00'],
+        [$second, '2026-01-02 11:30:00'],
+    ]);
+
+    $this->travelTo('2026-01-03 09:15:00');
+    $current = VersionedStorage::put($path, 'current report', cleanup: true);
+
+    expect(VersionedStorage::history($path))->toHaveCount(1)
+        ->and(VersionedStorage::history($path)[0]->version)->toBe($current)
+        ->and(VersionedStorage::history($path)[0]->publishedAt->toDateTimeString())->toBe('2026-01-03 09:15:00')
+        ->and(VersionedStorage::history('reports/missing.csv'))->toBe([]);
 });
 
 it('retires published file versions without preventing a later publication', function () {

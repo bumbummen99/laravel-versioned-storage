@@ -93,6 +93,14 @@ class VersionedStorage
         return self::handler($path, false, $disk)->versions();
     }
 
+    /**
+     * @return list<PublishedVersion>
+     */
+    public static function history(string $path, ?string $disk = null): array
+    {
+        return self::handler($path, false, $disk)->history();
+    }
+
     public static function cleanup(string $path, ?string $disk = null): void
     {
         self::handler($path, false, $disk)->cleanup();

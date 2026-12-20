@@ -105,7 +105,7 @@ lifetime, failure behavior, and which work belongs to collaborators.
 | Workflow | Top-down flow | Transaction boundary |
 | --- | --- | --- |
 | [UploadSnapshot::stage()](../src/Actions/UploadSnapshot.php) | Validate execution → register resource → reserve destination → begin stage → run/close callback → complete; on failure, close and fail stage | Reservation and stage intent commit before callback IO; completion owns a separate transaction |
-| [ReadSnapshot](../src/Actions/ReadSnapshot.php) | `get()` / `exists()`: lock resource → resolve readable version → access snapshot. `versions()`: query readable identifiers | Reads hold locks through filesystem access; listing adds no transaction |
+| [ReadSnapshot](../src/Actions/ReadSnapshot.php) | `get()` / `exists()`: lock resource → resolve readable version → access snapshot. `versions()` / `history()`: query readable identifiers and publication times | Reads hold locks through filesystem access; listing adds no transaction |
 | [CleanupSnapshots](../src/Actions/CleanupSnapshots.php) | `cleanup()`: recover → select retired versions → delete each eligible snapshot. `discard()`: mark intent → delete/reconcile stage | Cleanup rechecks each version in its transaction; discard deliberately uses two separate transactions |
 
 `write()` is upload with immediate publication. `stage()` returns a handle for

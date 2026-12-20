@@ -99,6 +99,7 @@ $folder = VersionedStorage::directory('reports/monthly');
 $folder->get('summary.txt');           // current snapshot
 $folder->get('details/data.csv', $version);
 $folder->versions();                  // published, non-retired UUIDs
+$folder->history();                   // the same versions with publication times
 ```
 
 The lifecycle is the same, but publication makes the **whole snapshot** available.
@@ -114,7 +115,8 @@ Sharing it across parallel workers is unsupported.
 - Without a UUID, `get()` / `exists()` select current. With a UUID, they select
   that published version, even if a newer one is current.
 - `versions()` lists readable versions oldest first. Uploading, unpublished,
-  retired, and deleted snapshots are excluded.
+  retired, and deleted snapshots are excluded. `history()` lists the same
+  versions as `PublishedVersion` objects with their publication time.
 - Missing or retired versions return `false` from `exists()` and throw from
   `get()`. Storage and database failures are not converted into "not found."
 - Each package `get()` / `exists()` holds protection until its filesystem

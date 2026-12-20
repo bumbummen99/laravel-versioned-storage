@@ -46,7 +46,11 @@ VersionedStorage::get('reports/daily.csv');         // second contents
 VersionedStorage::get('reports/daily.csv', $first); // first contents
 VersionedStorage::exists('reports/daily.csv', $first);
 VersionedStorage::versions('reports/daily.csv');   // [$first, $second]
+VersionedStorage::history('reports/daily.csv');    // [PublishedVersion, PublishedVersion]
 ```
+
+`history()` returns the same versions as `versions()` as `PublishedVersion`
+objects, each exposing `version` and its `publishedAt` time.
 
 `put()` accepts strings, streams, and Laravel `File`/`UploadedFile` objects.
 File versions are stored at `<path>/<version>`, not at the logical path.
@@ -68,6 +72,7 @@ $directory->get('summary.txt');           // current snapshot
 $directory->get('summary.txt', $version); // selected snapshot
 $directory->exists('summary.txt', $version);
 $directory->versions();                  // oldest to newest
+$directory->history();                   // oldest to newest, with publication times
 ```
 
 Files live at `<directory>/<version>/<file>`. Each snapshot is independent:

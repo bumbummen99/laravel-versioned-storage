@@ -57,10 +57,11 @@ them at publication; cleanup physically deletes them later.
 - `get($path, $version = null, $disk = null)` reads the selected or current version.
 - `exists($path, $version = null, $disk = null)` checks a selected or current file.
 - `versions($path, $disk = null)` lists versions oldest first.
+- `history($path, $disk = null)` lists the same versions as `PublishedVersion` objects with `version` and `publishedAt`.
 - `cleanup($path, $disk = null)` retries pending file-version deletions without creating a version.
 - `retire($path, $disk = null)` hides all published file versions for asynchronous cleanup.
 - `directory($path, $callback, $cleanup = false, $disk = null)` writes a new independent snapshot and returns its version.
-- `directory($path)` returns a handler with `get($file, $version = null)`, `exists($file, $version = null)`, `versions()`, `retire()`, and `cleanup()`.
+- `directory($path)` returns a handler with `get($file, $version = null)`, `exists($file, $version = null)`, `versions()`, `history()`, `retire()`, and `cleanup()`.
 
 The directory callback receives a scoped Laravel `FilesystemAdapter`. All files in the new snapshot must be written by that callback; previous files are not copied.
 
